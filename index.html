@@ -1,2 +1,1255 @@
-monkey-survival/
-└── index.html
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MONKEY SURVIVAL - Storybook World</title>
+
+<style>
+*{
+  box-sizing:border-box;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#a9d9df;
+  font-family:system-ui,sans-serif;
+  touch-action:none;
+}
+#game{
+  position:fixed;
+  inset:0;
+  overflow:hidden;
+}
+canvas{
+  display:block;
+  width:100%;
+  height:100%;
+}
+#ui{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  color:white;
+}
+#topbar{
+  position:absolute;
+  top:12px;
+  left:14px;
+  right:14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.panel{
+  background:rgba(36,65,49,.72);
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:14px;
+  padding:9px 13px;
+  backdrop-filter:blur(5px);
+  box-shadow:0 3px 12px #233b3340;
+}
+#logo{
+  font-weight:900;
+  letter-spacing:1px;
+  font-size:clamp(12px,2.5vw,19px);
+}
+#info{
+  font-size:11px;
+  opacity:.9;
+  margin-top:2px;
+}
+#newWorld{
+  pointer-events:auto;
+  border:1px solid #ffffff80;
+  background:#f4bd65;
+  color:#49351d;
+  font-weight:900;
+  border-radius:12px;
+  padding:10px 13px;
+  font-size:12px;
+}
+#help{
+  position:absolute;
+  top:75px;
+  right:14px;
+  font-size:10px;
+  opacity:.8;
+  text-align:right;
+  line-height:1.6;
+  text-shadow:0 1px 4px #000;
+}
+#joystick{
+  pointer-events:auto;
+  position:absolute;
+  left:22px;
+  bottom:22px;
+  width:112px;
+  height:112px;
+  border-radius:50%;
+  background:#294c3b65;
+  border:2px solid #ffffff65;
+  box-shadow:0 3px 12px #0003;
+  touch-action:none;
+}
+#stick{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:48px;
+  height:48px;
+  margin:-24px;
+  border-radius:50%;
+  background:#f5d39a;
+  border:3px solid #fff;
+  box-shadow:0 3px 8px #0004;
+}
+#jump{
+  pointer-events:auto;
+  position:absolute;
+  right:24px;
+  bottom:28px;
+  width:76px;
+  height:76px;
+  border-radius:50%;
+  border:3px solid #fff9;
+  background:#e99c55dd;
+  color:white;
+  font-weight:900;
+  font-size:14px;
+  box-shadow:0 4px 12px #0004;
+  touch-action:none;
+}
+#jump:active,#newWorld:active{
+  transform:scale(.94);
+}
+#message{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:min(85%,420px);
+  padding:20px;
+  text-align:center;
+  border-radius:20px;
+  background:#294b3beF;
+  border:2px solid #ffffff80;
+  box-shadow:0 8px 30px #0005;
+  pointer-events:auto;
+}
+#message h1{
+  font-size:clamp(20px,5vw,32px);
+  margin:0 0 8px;
+}
+#message p{
+  font-size:12px;
+  line-height:1.8;
+}
+#start{
+  border:0;
+  border-radius:14px;
+  background:#f5c16f;
+  color:#49351d;
+  font-weight:900;
+  font-size:16px;
+  padding:13px 30px;
+}
+#portrait{
+  display:none;
+  position:absolute;
+  inset:0;
+  background:#233b32;
+  color:white;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  z-index:20;
+  font-weight:bold;
+  font-size:18px;
+}
+@media (orientation:portrait){
+  #portrait{display:flex;}
+}
+@media (max-height:420px){
+  #joystick{
+    width:90px;height:90px;
+    left:14px;bottom:12px;
+  }
+  #stick{
+    width:42px;height:42px;
+    margin:-21px;
+  }
+  #jump{
+    width:65px;height:65px;
+    right:16px;bottom:17px;
+  }
+  #topbar{top:7px;}
+  #help{top:58px;}
+}
+</style>
+
+<script type="importmap">
+{
+  "imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+
+<body>
+<div id="game">
+  <div id="ui">
+    <div id="topbar">
+      <div class="panel">
+        <div id="logo">🐒 MONKEY SURVIVAL</div>
+        <div id="info">STORYBOOK WORLD</div>
+      </div>
+      <button id="newWorld">🌍 NEW WORLD</button>
+    </div>
+
+    <div id="help">
+      左スティック：移動<br>
+      右側スワイプ：視点変更
+    </div>
+
+    <div id="joystick">
+      <div id="stick"></div>
+    </div>
+
+    <button id="jump">JUMP</button>
+
+    <div id="message">
+      <h1>🐒 MONKEY WORLD</h1>
+      <p>
+        絵本のような世界を冒険しよう。<br>
+        草原、森、池、丘が広がる世界。<br>
+        スティックで猿を自由に動かせます。
+      </p>
+      <button id="start">冒険を始める</button>
+    </div>
+  </div>
+
+  <div id="portrait">
+    <div>📱<br><br>スマートフォンを横向きにしてください</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+
+/* =================================
+   基本設定
+================================= */
+
+const game = document.getElementById("game");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa9d9df);
+scene.fog = new THREE.Fog(0xa9d9df, 35, 105);
+
+const camera = new THREE.PerspectiveCamera(
+  65,
+  innerWidth / innerHeight,
+  0.1,
+  180
+);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias:false,
+  powerPreference:"high-performance"
+});
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+game.prepend(renderer.domElement);
+
+/* =================================
+   ライト
+================================= */
+
+scene.add(new THREE.HemisphereLight(0xdff5ff,0x71804a,2.0));
+
+const sun = new THREE.DirectionalLight(0xffedc4,2.0);
+sun.position.set(-30,50,25);
+scene.add(sun);
+
+/* =================================
+   共通素材
+================================= */
+
+const mat = (color,roughness=1) =>
+  new THREE.MeshStandardMaterial({
+    color,
+    roughness,
+    flatShading:true
+  });
+
+const materials = {
+  grass:mat(0x85b96c),
+  grass2:mat(0x91c878),
+  darkGrass:mat(0x638e55),
+  trunk:mat(0x805438),
+  leaf1:mat(0x477c4c),
+  leaf2:mat(0x649c5c),
+  leaf3:mat(0x8ab96b),
+  rock:mat(0x929b8d),
+  rock2:mat(0xb0aa91),
+  water:mat(0x70c8d0,.3),
+  flower1:mat(0xf4d16e),
+  flower2:mat(0xf18c91),
+  flower3:mat(0xf4eee0),
+  white:mat(0xffffff),
+  monkey:mat(0x9b623c),
+  monkeyLight:mat(0xc98b59),
+  face:mat(0xe6b58a),
+  dark:mat(0x34241e),
+  belly:mat(0xd9aa78)
+};
+
+const world = new THREE.Group();
+scene.add(world);
+
+/* =================================
+   ランダム生成
+================================= */
+
+let random = Math.random;
+
+function makeRandom(seed){
+  let s = seed >>> 0;
+  return function(){
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+let worldSeed = Math.floor(Math.random()*999999999);
+
+function rand(min,max){
+  return min + random()*(max-min);
+}
+
+function terrainHeight(x,z){
+  return (
+    Math.sin(x*.105)*1.5 +
+    Math.cos(z*.12)*1.3 +
+    Math.sin((x+z)*.075)*1.0 +
+    Math.cos((x-z)*.045)*1.1
+  );
+}
+
+const lakeX = 10;
+const lakeZ = -9;
+const lakeRadius = 8;
+
+function nearLake(x,z){
+  const dx=x-lakeX;
+  const dz=z-lakeZ;
+  return Math.sqrt(dx*dx+dz*dz)<lakeRadius+2;
+}
+
+/* =================================
+   地形
+================================= */
+
+function createTerrain(){
+  const size=120;
+  const divisions=100;
+  const geo=new THREE.PlaneGeometry(size,size,divisions,divisions);
+
+  geo.rotateX(-Math.PI/2);
+
+  const positions=geo.attributes.position;
+
+  for(let i=0;i<positions.count;i++){
+    const x=positions.getX(i);
+    const z=positions.getZ(i);
+    positions.setY(i,terrainHeight(x,z));
+  }
+
+  positions.needsUpdate=true;
+  geo.computeVertexNormals();
+
+  const terrain=new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({
+      color:0x83b66d,
+      roughness:1,
+      flatShading:true
+    })
+  );
+
+  world.add(terrain);
+}
+
+/* =================================
+   水辺
+================================= */
+
+function createLake(){
+  const waterGeo=new THREE.CircleGeometry(lakeRadius,32);
+  waterGeo.rotateX(-Math.PI/2);
+
+  const water=new THREE.Mesh(waterGeo,materials.water);
+  water.position.set(
+    lakeX,
+    terrainHeight(lakeX,lakeZ)+.35,
+    lakeZ
+  );
+  world.add(water);
+
+  const shoreGeo=new THREE.RingGeometry(
+    lakeRadius,
+    lakeRadius+1.4,
+    32
+  );
+  shoreGeo.rotateX(-Math.PI/2);
+
+  const shore=new THREE.Mesh(
+    shoreGeo,
+    mat(0xb9b17c)
+  );
+  shore.position.copy(water.position);
+  shore.position.y-=.08;
+  world.add(shore);
+}
+
+/* =================================
+   木の森（InstancedMeshで軽量化）
+================================= */
+
+function createForest(){
+  const count=145;
+
+  const trunkGeo=new THREE.CylinderGeometry(.18,.27,2.2,5);
+  const leafGeo=new THREE.ConeGeometry(1.5,3.2,6);
+
+  const trunks=new THREE.InstancedMesh(
+    trunkGeo,materials.trunk,count
+  );
+
+  const leaves1=new THREE.InstancedMesh(
+    leafGeo,materials.leaf1,count
+  );
+
+  const leaves2=new THREE.InstancedMesh(
+    new THREE.ConeGeometry(1.2,2.5,6),
+    materials.leaf2,count
+  );
+
+  const dummy=new THREE.Object3D();
+
+  for(let i=0;i<count;i++){
+    let x,z;
+
+    do{
+      x=rand(-52,52);
+      z=rand(-52,52);
+    }while(nearLake(x,z) || Math.hypot(x,z)<9);
+
+    const y=terrainHeight(x,z);
+    const scale=rand(.75,1.5);
+
+    dummy.position.set(x,y+1.1*scale,z);
+    dummy.scale.set(scale,scale,scale);
+    dummy.rotation.set(0,rand(0,Math.PI*2),0);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(i,dummy.matrix);
+
+    dummy.position.set(x,y+3.0*scale,z);
+    dummy.scale.set(scale,scale,scale);
+    dummy.updateMatrix();
+    leaves1.setMatrixAt(i,dummy.matrix);
+
+    dummy.position.set(x,y+4.1*scale,z);
+    dummy.scale.set(scale*.8,scale*.8,scale*.8);
+    dummy.updateMatrix();
+    leaves2.setMatrixAt(i,dummy.matrix);
+  }
+
+  trunks.instanceMatrix.needsUpdate=true;
+  leaves1.instanceMatrix.needsUpdate=true;
+  leaves2.instanceMatrix.needsUpdate=true;
+
+  world.add(trunks,leaves1,leaves2);
+}
+
+/* =================================
+   岩
+================================= */
+
+function createRocks(){
+  const count=75;
+  const geo=new THREE.DodecahedronGeometry(1,0);
+
+  const rocks=new THREE.InstancedMesh(
+    geo,materials.rock,count
+  );
+
+  const dummy=new THREE.Object3D();
+
+  for(let i=0;i<count;i++){
+    let x=rand(-53,53);
+    let z=rand(-53,53);
+
+    if(nearLake(x,z)) continue;
+
+    const s=rand(.25,1.0);
+
+    dummy.position.set(
+      x,
+      terrainHeight(x,z)+s*.4,
+      z
+    );
+    dummy.scale.set(
+      s*rand(.8,1.4),
+      s*rand(.5,1.0),
+      s*rand(.8,1.3)
+    );
+    dummy.rotation.set(
+      rand(0,1),
+      rand(0,6),
+      rand(0,1)
+    );
+    dummy.updateMatrix();
+
+    rocks.setMatrixAt(i,dummy.matrix);
+  }
+
+  rocks.instanceMatrix.needsUpdate=true;
+  world.add(rocks);
+}
+
+/* =================================
+   花
+================================= */
+
+function createFlowers(){
+  const count=240;
+
+  const geo=new THREE.ConeGeometry(.11,.38,5);
+  const colors=[
+    materials.flower1,
+    materials.flower2,
+    materials.flower3
+  ];
+
+  for(let c=0;c<3;c++){
+    const flowers=new THREE.InstancedMesh(
+      geo,colors[c],count
+    );
+
+    const dummy=new THREE.Object3D();
+
+    for(let i=0;i<count;i++){
+      const x=rand(-48,48);
+      const z=rand(-48,48);
+
+      if(nearLake(x,z)) continue;
+
+      const y=terrainHeight(x,z);
+
+      dummy.position.set(x,y+.2,z);
+      dummy.scale.setScalar(rand(.6,1.3));
+      dummy.rotation.z=rand(-.3,.3);
+      dummy.updateMatrix();
+
+      flowers.setMatrixAt(i,dummy.matrix);
+    }
+
+    flowers.instanceMatrix.needsUpdate=true;
+    world.add(flowers);
+  }
+}
+
+/* =================================
+   小さな草
+================================= */
+
+function createGrass(){
+  const count=450;
+  const geo=new THREE.ConeGeometry(.08,.55,3);
+
+  const grass=new THREE.InstancedMesh(
+    geo,materials.grass2,count
+  );
+
+  const dummy=new THREE.Object3D();
+
+  for(let i=0;i<count;i++){
+    const x=rand(-55,55);
+    const z=rand(-55,55);
+
+    if(nearLake(x,z)) continue;
+
+    dummy.position.set(
+      x,
+      terrainHeight(x,z)+.25,
+      z
+    );
+    dummy.rotation.z=rand(-.25,.25);
+    dummy.rotation.y=rand(0,6);
+    dummy.scale.setScalar(rand(.5,1.2));
+    dummy.updateMatrix();
+
+    grass.setMatrixAt(i,dummy.matrix);
+  }
+
+  grass.instanceMatrix.needsUpdate=true;
+  world.add(grass);
+}
+
+/* =================================
+   遠くの山
+================================= */
+
+function createMountains(){
+  const mountainMat=mat(0x91a9a0);
+
+  for(let i=0;i<18;i++){
+    const angle=(i/18)*Math.PI*2;
+    const radius=65+rand(0,8);
+    const height=rand(9,19);
+
+    const mountain=new THREE.Mesh(
+      new THREE.ConeGeometry(
+        rand(5,9),height,6
+      ),
+      mountainMat
+    );
+
+    mountain.position.set(
+      Math.cos(angle)*radius,
+      height/2-2,
+      Math.sin(angle)*radius
+    );
+
+    mountain.rotation.y=rand(0,6);
+    world.add(mountain);
+  }
+}
+
+/* =================================
+   雲
+================================= */
+
+const clouds=[];
+
+function createClouds(){
+  const cloudMat=mat(0xfff9e9);
+
+  for(let i=0;i<12;i++){
+    const cloud=new THREE.Group();
+
+    for(let j=0;j<4;j++){
+      const part=new THREE.Mesh(
+        new THREE.SphereGeometry(
+          rand(1.0,2.0),7,5
+        ),
+        cloudMat
+      );
+
+      part.position.set(
+        j*1.3,
+        rand(0,1),
+        rand(-.5,.5)
+      );
+
+      cloud.add(part);
+    }
+
+    cloud.position.set(
+      rand(-55,55),
+      rand(20,30),
+      rand(-55,55)
+    );
+
+    cloud.userData.speed=rand(.3,.8);
+    clouds.push(cloud);
+    scene.add(cloud);
+  }
+}
+
+/* =================================
+   猿プレイヤー
+================================= */
+
+const monkey=new THREE.Group();
+scene.add(monkey);
+
+const monkeyParts={};
+
+function sphere(parent,name,scale,material,pos){
+  const mesh=new THREE.Mesh(
+    new THREE.SphereGeometry(1,10,8),
+    material
+  );
+
+  mesh.name=name;
+  mesh.scale.set(...scale);
+  mesh.position.set(...pos);
+  parent.add(mesh);
+
+  return mesh;
+}
+
+function makeLimb(parent,length,radius,material){
+  const pivot=new THREE.Group();
+  parent.add(pivot);
+
+  const mesh=new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      radius*.8,radius,length,7
+    ),
+    material
+  );
+
+  mesh.position.y=-length/2;
+  pivot.add(mesh);
+
+  sphere(
+    pivot,"hand",
+    [radius*1.25,radius*1.1,radius*1.25],
+    materials.face,
+    [0,-length,0]
+  );
+
+  return pivot;
+}
+
+function createMonkey(){
+  // 胴体
+  sphere(
+    monkey,"body",
+    [.55,.72,.42],
+    materials.monkey,
+    [0,1.05,0]
+  );
+
+  sphere(
+    monkey,"belly",
+    [.39,.53,.12],
+    materials.belly,
+    [0,1.05,.35]
+  );
+
+  // 頭
+  sphere(
+    monkey,"head",
+    [.62,.62,.55],
+    materials.monkey,
+    [0,2.0,0]
+  );
+
+  // 顔
+  sphere(
+    monkey,"face",
+    [.43,.36,.15],
+    materials.face,
+    [0,1.91,.49]
+  );
+
+  // 耳
+  for(const side of [-1,1]){
+    sphere(
+      monkey,"ear",
+      [.19,.22,.12],
+      materials.monkeyLight,
+      [side*.58,2.05,0]
+    );
+
+    sphere(
+      monkey,"innerEar",
+      [.1,.13,.05],
+      materials.face,
+      [side*.61,2.05,.09]
+    );
+
+    sphere(
+      monkey,"eye",
+      [.07,.09,.045],
+      materials.dark,
+      [side*.22,2.1,.62]
+    );
+  }
+
+  // 鼻
+  sphere(
+    monkey,"nose",
+    [.11,.08,.07],
+    materials.dark,
+    [0,1.91,.65]
+  );
+
+  // 口
+  sphere(
+    monkey,"mouth",
+    [.13,.035,.025],
+    materials.dark,
+    [0,1.77,.625]
+  );
+
+  // 腕と脚
+  monkeyParts.leftArm=makeLimb(
+    monkey,.75,.16,materials.monkey
+  );
+  monkeyParts.rightArm=makeLimb(
+    monkey,.75,.16,materials.monkey
+  );
+  monkeyParts.leftLeg=makeLimb(
+    monkey,.65,.19,materials.monkey
+  );
+  monkeyParts.rightLeg=makeLimb(
+    monkey,.65,.19,materials.monkey
+  );
+
+  monkeyParts.leftArm.position.set(-.43,1.55,0);
+  monkeyParts.rightArm.position.set(.43,1.55,0);
+
+  monkeyParts.leftLeg.position.set(-.27,.72,0);
+  monkeyParts.rightLeg.position.set(.27,.72,0);
+
+  // しっぽ
+  const tailCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,.9,-.35),
+    new THREE.Vector3(0,1.0,-.8),
+    new THREE.Vector3(.25,1.25,-1.1),
+    new THREE.Vector3(.5,1.15,-1.25)
+  ]);
+
+  const tail=new THREE.Mesh(
+    new THREE.TubeGeometry(tailCurve,12,.09,5,false),
+    materials.monkey
+  );
+
+  monkey.add(tail);
+  monkeyParts.tail=tail;
+
+  monkey.position.set(0,0,0);
+}
+
+createMonkey();
+
+/* =================================
+   世界の生成
+================================= */
+
+function clearWorld(){
+  for(const child of [...world.children]){
+    world.remove(child);
+
+    child.traverse(obj=>{
+      if(obj.geometry) obj.geometry.dispose();
+      if(obj.material && !Array.isArray(obj.material)){
+        // 共通素材は破棄しない
+      }
+    });
+  }
+}
+
+function buildWorld(seed){
+  worldSeed=seed;
+  random=makeRandom(seed);
+
+  clearWorld();
+
+  createTerrain();
+  createLake();
+  createMountains();
+  createForest();
+  createRocks();
+  createFlowers();
+  createGrass();
+
+  monkey.position.set(0,terrainHeight(0,0),0);
+  playerVelocity.set(0,0,0);
+
+  cameraYaw=0;
+  cameraPitch=.28;
+
+  document.getElementById("info").textContent=
+    "WORLD SEED : "+seed;
+}
+
+/* =================================
+   プレイヤー操作
+================================= */
+
+const playerVelocity=new THREE.Vector3();
+
+let moveX=0;
+let moveY=0;
+let cameraYaw=0;
+let cameraPitch=.28;
+let jumping=false;
+let verticalSpeed=0;
+let walkTime=0;
+let started=false;
+
+const speed=8;
+const gravity=18;
+
+/* =================================
+   ジョイスティック
+================================= */
+
+const joystick=document.getElementById("joystick");
+const stick=document.getElementById("stick");
+
+let joyActive=false;
+let joyPointer=null;
+
+function updateJoystick(e){
+  const rect=joystick.getBoundingClientRect();
+
+  const cx=rect.left+rect.width/2;
+  const cy=rect.top+rect.height/2;
+
+  let dx=e.clientX-cx;
+  let dy=e.clientY-cy;
+
+  const max=rect.width*.34;
+  const length=Math.hypot(dx,dy);
+
+  if(length>max){
+    dx=dx/length*max;
+    dy=dy/length*max;
+  }
+
+  stick.style.transform=
+    `translate(${dx}px,${dy}px)`;
+
+  moveX=dx/max;
+  moveY=dy/max;
+}
+
+joystick.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  joyActive=true;
+  joyPointer=e.pointerId;
+  joystick.setPointerCapture(e.pointerId);
+  updateJoystick(e);
+});
+
+joystick.addEventListener("pointermove",e=>{
+  if(!joyActive || e.pointerId!==joyPointer) return;
+  updateJoystick(e);
+});
+
+function releaseJoystick(e){
+  if(e.pointerId!==joyPointer) return;
+
+  joyActive=false;
+  joyPointer=null;
+  moveX=0;
+  moveY=0;
+  stick.style.transform="translate(0px,0px)";
+}
+
+joystick.addEventListener("pointerup",releaseJoystick);
+joystick.addEventListener("pointercancel",releaseJoystick);
+
+/* =================================
+   カメラ操作
+================================= */
+
+let cameraPointer=null;
+let lastPointerX=0;
+let lastPointerY=0;
+
+renderer.domElement.addEventListener("pointerdown",e=>{
+  if(e.clientX<innerWidth*.42) return;
+
+  cameraPointer=e.pointerId;
+  lastPointerX=e.clientX;
+  lastPointerY=e.clientY;
+
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener("pointermove",e=>{
+  if(cameraPointer!==e.pointerId) return;
+
+  const dx=e.clientX-lastPointerX;
+  const dy=e.clientY-lastPointerY;
+
+  cameraYaw-=dx*.006;
+  cameraPitch+=dy*.004;
+
+  cameraPitch=THREE.MathUtils.clamp(
+    cameraPitch,-.05,.85
+  );
+
+  lastPointerX=e.clientX;
+  lastPointerY=e.clientY;
+});
+
+function releaseCamera(e){
+  if(cameraPointer===e.pointerId){
+    cameraPointer=null;
+  }
+}
+
+renderer.domElement.addEventListener("pointerup",releaseCamera);
+renderer.domElement.addEventListener("pointercancel",releaseCamera);
+
+/* =================================
+   キーボード
+================================= */
+
+const keys={};
+
+addEventListener("keydown",e=>{
+  keys[e.key.toLowerCase()]=true;
+
+  if(e.code==="Space") jump();
+});
+
+addEventListener("keyup",e=>{
+  keys[e.key.toLowerCase()]=false;
+});
+
+function getInput(){
+  let x=moveX;
+  let y=moveY;
+
+  if(keys["a"]||keys["arrowleft"]) x=-1;
+  if(keys["d"]||keys["arrowright"]) x=1;
+  if(keys["w"]||keys["arrowup"]) y=-1;
+  if(keys["s"]||keys["arrowdown"]) y=1;
+
+  const len=Math.hypot(x,y);
+
+  if(len>1){
+    x/=len;
+    y/=len;
+  }
+
+  return {x,y};
+}
+
+/* =================================
+   ジャンプ
+================================= */
+
+function jump(){
+  if(!started || jumping) return;
+
+  jumping=true;
+  verticalSpeed=8.5;
+}
+
+document.getElementById("jump").addEventListener(
+  "pointerdown",e=>{
+    e.preventDefault();
+    jump();
+  }
+);
+
+/* =================================
+   カメラ追従
+================================= */
+
+const cameraTarget=new THREE.Vector3();
+
+function updateCamera(dt){
+  const distance=8;
+  const height=3.2+cameraPitch*4;
+
+  const desired=new THREE.Vector3(
+    monkey.position.x+Math.sin(cameraYaw)*distance,
+    monkey.position.y+height,
+    monkey.position.z+Math.cos(cameraYaw)*distance
+  );
+
+  camera.position.lerp(
+    desired,
+    1-Math.pow(.001,dt)
+  );
+
+  cameraTarget.set(
+    monkey.position.x,
+    monkey.position.y+1.4,
+    monkey.position.z
+  );
+
+  camera.lookAt(cameraTarget);
+}
+
+/* =================================
+   移動とアニメーション
+================================= */
+
+function updatePlayer(dt){
+  const input=getInput();
+
+  const forwardX=-Math.sin(cameraYaw);
+  const forwardZ=-Math.cos(cameraYaw);
+
+  const rightX=Math.cos(cameraYaw);
+  const rightZ=-Math.sin(cameraYaw);
+
+  const dx=rightX*input.x+forwardX*(-input.y);
+  const dz=rightZ*input.x+forwardZ*(-input.y);
+
+  const moving=Math.hypot(input.x,input.y)>.08;
+
+  if(moving){
+    const targetAngle=Math.atan2(dx,dz);
+
+    let diff=targetAngle-monkey.rotation.y;
+    diff=Math.atan2(Math.sin(diff),Math.cos(diff));
+
+    monkey.rotation.y+=diff*Math.min(1,dt*10);
+
+    monkey.position.x+=dx*speed*dt;
+    monkey.position.z+=dz*speed*dt;
+  }
+
+  // マップの外に出ないようにする
+  monkey.position.x=THREE.MathUtils.clamp(
+    monkey.position.x,-57,57
+  );
+
+  monkey.position.z=THREE.MathUtils.clamp(
+    monkey.position.z,-57,57
+  );
+
+  const ground=terrainHeight(
+    monkey.position.x,
+    monkey.position.z
+  );
+
+  if(jumping){
+    verticalSpeed-=gravity*dt;
+    monkey.position.y+=verticalSpeed*dt;
+
+    if(monkey.position.y<=ground){
+      monkey.position.y=ground;
+      jumping=false;
+      verticalSpeed=0;
+    }
+  }else{
+    monkey.position.y=ground;
+  }
+
+  // 歩行アニメーション
+  if(moving){
+    walkTime+=dt*10;
+
+    const swing=Math.sin(walkTime)*.65;
+
+    monkeyParts.leftArm.rotation.x=swing;
+    monkeyParts.rightArm.rotation.x=-swing;
+
+    monkeyParts.leftLeg.rotation.x=-swing;
+    monkeyParts.rightLeg.rotation.x=swing;
+
+    monkey.position.y+=Math.abs(
+      Math.sin(walkTime*2)
+    )*.035;
+  }else{
+    walkTime=0;
+
+    for(const key of [
+      "leftArm","rightArm","leftLeg","rightLeg"
+    ]){
+      monkeyParts[key].rotation.x=THREE.MathUtils.damp(
+        monkeyParts[key].rotation.x,0,8,dt
+      );
+    }
+  }
+
+  // 少しだけ体を揺らす
+  monkey.rotation.z=THREE.MathUtils.damp(
+    monkey.rotation.z,
+    moving?Math.sin(walkTime)*.035:0,
+    6,dt
+  );
+
+  monkeyParts.tail.rotation.x=
+    Math.sin(performance.now()*.002)*.15;
+}
+
+/* =================================
+   雲の移動
+================================= */
+
+function updateClouds(dt){
+  for(const cloud of clouds){
+    cloud.position.x+=cloud.userData.speed*dt;
+
+    if(cloud.position.x>75){
+      cloud.position.x=-75;
+    }
+  }
+}
+
+/* =================================
+   UI
+================================= */
+
+document.getElementById("start").addEventListener("click",()=>{
+  started=true;
+  document.getElementById("message").style.display="none";
+});
+
+document.getElementById("newWorld").addEventListener("click",()=>{
+  buildWorld(Math.floor(Math.random()*999999999));
+});
+
+/* =================================
+   サイズ変更
+================================= */
+
+function resize(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+}
+
+addEventListener("resize",resize);
+
+/* =================================
+   ゲーム開始
+================================= */
+
+buildWorld(worldSeed);
+createClouds();
+
+camera.position.set(0,7,10);
+camera.lookAt(0,1,0);
+
+const clock=new THREE.Clock();
+
+function animate(){
+  requestAnimationFrame(animate);
+
+  const dt=Math.min(clock.getDelta(),.04);
+
+  updatePlayer(dt);
+  updateCamera(dt);
+  updateClouds(dt);
+
+  renderer.render(scene,camera);
+}
+
+animate();
+
+</script>
+</body>
+</html>
+
